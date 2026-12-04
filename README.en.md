@@ -66,7 +66,7 @@ Copy-Item .env.example .env
 - `TRELLO_WEBHOOK_SECRET`
 
 3. Optional integrations:
-- Drive is enabled only if `DISCORD_DRIVE_CHANNEL_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` are set.
+- Drive is enabled only if `DISCORD_DRIVE_CHANNEL_ID` is set and the service account is configured, either with `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` or with a JSON key file (see 6.2).
 - GitHub is enabled only if `DISCORD_GITHUB_CHANNEL_ID` and `GITHUB_WEBHOOK_SECRET` are set.
 
 4. Ping options (true/false):
@@ -156,6 +156,8 @@ In `.env`, keep newline escapes as `\n`:
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
+Alternative: instead of copying these two values, save the JSON key file as `google-service-account.json` at the project root (ignored by git), or set its path in `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`. The two variables take precedence when they are set.
+
 ### 6.3 Grant access to monitored folder/drive
 
 1. In Google Drive, share the target folder with the service account `client_email`.
@@ -170,6 +172,7 @@ GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END P
 Notes:
 - On first startup, the bot initializes the Drive token without replay-spamming old events.
 - `drive-state.json` stores the current Drive cursor/state.
+- Only additions and deletions (trash or permanent removal) are announced. Edits, moves, renames and sharing changes are not.
 
 ## 7. GitHub: complete setup
 
@@ -197,10 +200,14 @@ Set that value in `.env` as `GITHUB_WEBHOOK_SECRET`.
 - `Pull request reviews`
 - `Commit comments`
 - `Delete`
+- `Issues` (opened, closed, reopened)
+- `Branch or tag creation`
 
 ## 8. User mapping (Discord name priority)
 
 Mappings are defined in `src/config/userDirectory.js`.
+
+To keep real Discord IDs and emails out of the repository, you can put the same export in `src/config/userDirectory.local.js` (ignored by git). When that file exists, it replaces `userDirectory.js`.
 
 Current behavior:
 - If a mapping exists: the message shows `discordDisplayName`.

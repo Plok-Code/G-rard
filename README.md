@@ -66,7 +66,7 @@ Copy-Item .env.example .env
 - `TRELLO_WEBHOOK_SECRET`
 
 3. Integrations optionnelles:
-- Drive actif seulement si `DISCORD_DRIVE_CHANNEL_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL` et `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` sont renseignes.
+- Drive actif seulement si `DISCORD_DRIVE_CHANNEL_ID` est renseigne et que le compte de service est configure, soit avec `GOOGLE_SERVICE_ACCOUNT_EMAIL` et `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, soit avec un fichier de cle JSON (voir 6.2).
 - GitHub actif seulement si `DISCORD_GITHUB_CHANNEL_ID` et `GITHUB_WEBHOOK_SECRET` sont renseignes.
 
 4. Options de ping (true/false):
@@ -156,6 +156,8 @@ Dans `.env`, la cle privee doit garder les `\n`:
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
+Alternative: au lieu de recopier ces deux valeurs, enregistrer le fichier de cle JSON sous `google-service-account.json` a la racine du projet (ignore par git), ou indiquer son chemin dans `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`. Les deux variables restent prioritaires si elles sont renseignees.
+
 ### 6.3 Donner acces au dossier/drive surveille
 
 1. Dans Google Drive, partager le dossier cible avec le `client_email` du compte de service.
@@ -170,6 +172,7 @@ GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END P
 Notes:
 - Au premier demarrage, le bot initialise son token Drive sans spammer (pas de replay historique).
 - Le fichier `drive-state.json` garde la position de lecture des changements.
+- Seuls les ajouts et les suppressions (corbeille ou suppression definitive) sont annonces. Les modifications, deplacements, renommages et changements de partage ne le sont pas.
 
 ## 7. GitHub: procedure complete
 
@@ -197,10 +200,14 @@ Mettre la valeur dans `.env` -> `GITHUB_WEBHOOK_SECRET`.
 - `Pull request reviews`
 - `Commit comments`
 - `Delete`
+- `Issues` (ouverture, fermeture, reouverture)
+- `Branch or tag creation`
 
 ## 8. Mapping utilisateurs (Discord pseudo prioritaire)
 
 Le mapping se fait dans `src/config/userDirectory.js`.
+
+Pour garder les vrais ID Discord et e-mails hors du depot, vous pouvez placer le meme export dans `src/config/userDirectory.local.js` (ignore par git). Quand ce fichier existe, il remplace `userDirectory.js`.
 
 Regle appliquee par le bot:
 - Mapping trouve: affichage du pseudo Discord (`discordDisplayName`).
