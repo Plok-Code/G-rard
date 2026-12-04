@@ -76,15 +76,81 @@ function formatPullRequest(event, payload, roleMention, actor) {
   return { content, embeds: [embed] };
 }
 
+function formatIssue(event, payload, roleMention, actor) {
+  const issue = payload.issue;
+  if (!issue) {
+    return null;
+  }
+
+  const actionLabelMap = {
+    opened: 'a ouvert',
+    closed: 'a ferme',
+    reopened: 'a re-ouvert',
+  };
+  const actionText = actionLabelMap[payload.action];
+  if (!actionText) {
+    return null;
+  }
+
+  const prefix = buildPrefix(actor.mention);
+  const issueLink = `[${issue.title} (#${issue.number})](${issue.html_url})`;
+  const content = withRoleSuffix(`${prefix} ${actionText} l'issue ${issueLink}.`, roleMention);
+
+  const embed = {
+    color: payload.action === 'closed' ? 0xcb2431 : 0x28a745,
+    title: `${issue.title} (#${issue.number})`,
+    url: issue.html_url,
+    description: issue.body?.slice(0, 400) || `${actor.label} ${actionText} l'issue.`,
+    footer: { text: `Issue GitHub - ${payload.repository?.full_name || ''}`.trim() },
+    timestamp: issue.updated_at || issue.created_at,
+  };
+
+  return { content, embeds: [embed] };
+}
+
+function formatCreate(event, payload, roleMention, actor) {
+  const ref = payload.ref;
+  if (!ref) {
+    return null;
+  }
+
+  const refLabel = payload.ref_type === 'tag' ? 'le tag' : 'la branche';
+  const repo = payload.repository?.full_name || 'Repository';
+  const repoUrl = payload.repository?.html_url;
+  const refPath = ref.split('/').map(encodeURIComponent).join('/');
+  const refUrl = repoUrl ? `${repoUrl}/tree/${refPath}` : null;
+  const refLink = refUrl ? `[\`${ref}\`](${refUrl})` : `\`${ref}\``;
+  const prefix = buildPrefix(actor.mention);
+  const content = withRoleSuffix(`${prefix} a cree ${refLabel} ${refLink} dans ${repo}.`, roleMention);
+
+  const embed = {
+    color: 0x28a745,
+    title: `Creation de ${ref}`,
+    url: refUrl || undefined,
+    description: `${actor.label} a cree ${refLabel} \`${ref}\``,
+    footer: { text: `Create GitHub - ${repo}` },
+    timestamp: new Date().toISOString(),
+  };
+
+  return { content, embeds: [embed] };
+}
+
 function formatPush(event, payload, roleMention, actor) {
   const commits = payload.commits || [];
+  // Branch creation / deletion is already covered by the create / delete events.
+  if (payload.deleted || commits.length === 0) {
+    return null;
+  }
   const ref = payload.ref || '';
-  const branch = ref.split('/').pop();
+  const branch = ref.replace(/^refs\/(heads|tags)\//, '');
   const repoName = payload.repository?.full_name || 'Repository';
+
+  const pushUrl = payload.compare || payload.head_commit?.url || payload.repository?.html_url;
+  const branchLink = pushUrl ? `[\`${branch}\`](${pushUrl})` : `\`${branch}\``;
 
   const prefix = buildPrefix(actor.mention);
   const content = withRoleSuffix(
-    `${prefix} a pousse ${commits.length} commit(s) sur \`${branch}\` (${repoName}).`,
+    `${prefix} a pousse ${commits.length} commit(s) sur ${branchLink} (${repoName}).`,
     roleMention,
   );
 
@@ -219,6 +285,10 @@ function formatGithubEvent(eventName, payload, roleMention, options = {}) {
       return formatPullRequest(eventName, payload, roleMention, actorProfile);
     case 'push':
       return formatPush(eventName, payload, roleMention, actorProfile);
+    case 'issues':
+      return formatIssue(eventName, payload, roleMention, actorProfile);
+    case 'create':
+      return formatCreate(eventName, payload, roleMention, actorProfile);
     case 'issue_comment':
       return formatIssueComment(eventName, payload, roleMention, actorProfile);
     case 'pull_request_review_comment':

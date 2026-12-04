@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
 
@@ -36,8 +37,35 @@ function formatPrivateKey(key) {
   return key.replace(/\\n/g, '\n');
 }
 
-const driveEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-const drivePrivateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
+// Alternative to the two GOOGLE_SERVICE_ACCOUNT_* variables: drop the JSON key file
+// downloaded from Google Cloud at the project root (google-service-account.json),
+// or set its path in GOOGLE_SERVICE_ACCOUNT_KEY_FILE.
+function loadServiceAccountKeyFile() {
+  const keyFile =
+    process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE ||
+    path.join(__dirname, '..', '..', 'google-service-account.json');
+
+  if (!fs.existsSync(keyFile)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(fs.readFileSync(keyFile, 'utf8'));
+    if (parsed.client_email && parsed.private_key) {
+      return { email: parsed.client_email, privateKey: parsed.private_key };
+    }
+    console.warn(`[Drive] ${keyFile} ne contient pas client_email / private_key.`);
+  } catch (error) {
+    console.warn(`[Drive] Fichier de cle illisible (${keyFile}) : ${error.message}`);
+  }
+  return null;
+}
+
+const serviceAccountKeyFile = loadServiceAccountKeyFile();
+const driveEmail =
+  process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || serviceAccountKeyFile?.email;
+const drivePrivateKey =
+  process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || serviceAccountKeyFile?.privateKey;
 const driveChannelId = process.env.DISCORD_DRIVE_CHANNEL_ID;
 const driveEnabled = Boolean(driveEmail && drivePrivateKey && driveChannelId);
 const githubChannelId = optionalEnv('DISCORD_GITHUB_CHANNEL_ID', null);

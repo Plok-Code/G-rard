@@ -51,6 +51,7 @@ function shouldNotifyAction(action) {
   const { type, data = {} } = action;
 
   switch (type) {
+    case 'createCard':
     case 'commentCard':
     case 'addAttachmentToCard':
     case 'addMemberToCard':

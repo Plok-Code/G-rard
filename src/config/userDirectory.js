@@ -31,6 +31,17 @@ const userDirectory = [
   // },
 ];
 
+// Optional private override: src/config/userDirectory.local.js (ignored by git).
+// Lets each deployment keep its real Discord IDs / emails out of the repository.
+let localUserDirectory = null;
+try {
+  ({ userDirectory: localUserDirectory } = require('./userDirectory.local'));
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND') {
+    throw error;
+  }
+}
+
 module.exports = {
-  userDirectory,
+  userDirectory: Array.isArray(localUserDirectory) ? localUserDirectory : userDirectory,
 };

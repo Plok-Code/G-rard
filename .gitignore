@@ -1,4 +1,7 @@
 .env
 drive-state.json
 node_modules/
+src/config/userDirectory.local.js
+google-service-account.json
+*service-account*.json
 

@@ -1,4 +1,5 @@
 const { resolveDriveDiscordProfile } = require('../config/driveUserMap');
+const { isDriveCreation } = require('./filter');
 
 function humanMimeType(mimeType = '') {
   if (mimeType === 'application/vnd.google-apps.folder') {
@@ -51,13 +52,6 @@ function buildActor(file, options = {}) {
   };
 }
 
-function isCreation(file) {
-  if (!file?.createdTime || !file?.modifiedTime) {
-    return false;
-  }
-  return Math.abs(new Date(file.modifiedTime).getTime() - new Date(file.createdTime).getTime()) < 5000;
-}
-
 function describeChange(change, actorLabel, fileLink) {
   if (change.removed) {
     return {
@@ -75,7 +69,7 @@ function describeChange(change, actorLabel, fileLink) {
     };
   }
 
-  if (isCreation(change.file)) {
+  if (isDriveCreation(change)) {
     return {
       contentSummary: `a ajoute ${fileLink}.`,
       embedSummary: `${actorLabel} a ajoute ${fileLink}.`,

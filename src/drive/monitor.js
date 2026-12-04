@@ -3,7 +3,7 @@ const { sendActionMessage } = require('../discord/notifier');
 const { createDriveClient } = require('./client');
 const { loadState, saveState } = require('./stateStore');
 const { formatChange } = require('./formatter');
-const { shouldNotifyDriveChange } = require('./filter');
+const { driveChangeKey, shouldNotifyDriveChange } = require('./filter');
 
 let driveClient = null;
 let state = null;
@@ -19,6 +19,10 @@ function ensureState() {
   if (!Array.isArray(state.recentChangeIds)) {
     state.recentChangeIds = [];
   }
+  // Drop the invalid entries (null) that earlier versions stored in the state file.
+  state.recentChangeIds = state.recentChangeIds.filter(
+    (key) => typeof key === 'string' && key.length > 1,
+  );
   if (!driveClient) {
     driveClient = createDriveClient();
   }
@@ -220,12 +224,13 @@ async function processChanges() {
 
     if (!isInitialSync && relevantChanges.length > 0) {
       for (const change of relevantChanges) {
-        if (processedChangeIds.has(change.id)) {
+        const changeKey = driveChangeKey(change);
+        if (processedChangeIds.has(changeKey)) {
           continue;
         }
 
-        processedChangeIds.add(change.id);
-        newlyProcessedIds.push(change.id);
+        processedChangeIds.add(changeKey);
+        newlyProcessedIds.push(changeKey);
 
         if (!shouldNotifyDriveChange(change)) {
           continue;
